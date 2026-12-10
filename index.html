@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>入紙記錄</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c1917;
+      --muted: #78716c;
+      --line: #e7e5e4;
+      --paper: #f7f4ef;
+      --card: #fffdfb;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --rose: #be123c;
+      --green: #047857;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      font-weight: 700;
+    }
+    h1 { margin: 2px 0 0; font-size: 28px; letter-spacing: -0.03em; }
+    #meta { margin: 6px 0 0; color: var(--muted); font-size: 13px; min-height: 1.2em; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .link {
+      font: inherit;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 8px 14px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.primary { background: var(--teal); color: white; border-color: var(--teal); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    button:focus-visible, .link:focus-visible, input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 22px 0 14px;
+    }
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filters button[aria-pressed="true"] {
+      background: var(--ink);
+      color: white;
+      border-color: var(--ink);
+    }
+    input[type="search"] {
+      font: inherit;
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 999px;
+      padding: 8px 14px;
+      min-width: min(100%, 220px);
+    }
+    .wrap {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      background: var(--card);
+    }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tbody tr.data { cursor: pointer; }
+    tbody tr.data:hover { background: #fafaf9; }
+    tr.v-double { box-shadow: inset 3px 0 0 var(--green); }
+    tr.v-single { box-shadow: inset 3px 0 0 var(--amber); }
+    tr.v-no { box-shadow: inset 3px 0 0 var(--rose); }
+    .time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sub { display: block; color: var(--muted); font-size: 12px; }
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f5f5f4;
+    }
+    .pill.double { color: var(--green); background: #ecfdf5; }
+    .pill.single { color: var(--amber); background: #fffbeb; }
+    .pill.no { color: var(--rose); background: #fff1f2; }
+    .num { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .privacy-yes { color: var(--rose); font-weight: 700; }
+    tr.detail td { background: #fafaf9; cursor: default; }
+    .note { margin: 0 0 8px; white-space: pre-wrap; }
+    .ocr {
+      margin: 8px 0 0;
+      max-height: 160px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .text-toggle {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .blank, .error {
+      margin: 0;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .error { color: var(--rose); }
+    @media (max-width: 720px) {
+      h1 { font-size: 24px; }
+      .hide-sm { display: none; }
+      td, th { padding: 10px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">循道學校</p>
+        <h1>入紙記錄</h1>
+        <p id="meta">讀取緊試算表…</p>
+      </div>
+      <div class="actions">
+        <button id="reload" class="primary" type="button">重新整理</button>
+        <a class="link" href="https://docs.google.com/spreadsheets/d/1Megmx5Y9Ja49hgxxqdLFdjFxeVqhy0rGP3NxKsYVjgM/edit" target="_blank" rel="noopener">試算表</a>
+        <a class="link" href="index.html">檢測</a>
+      </div>
+    </header>
+
+    <div class="bar">
+      <div id="filters" class="filters" role="group" aria-label="篩選"></div>
+      <input id="q" type="search" placeholder="搜尋編號、時間、備註" aria-label="搜尋" />
+    </div>
+
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>時間</th>
+            <th>判定</th>
+            <th class="hide-sm">面</th>
+            <th class="hide-sm">上</th>
+            <th class="hide-sm">下</th>
+            <th>再用</th>
+            <th>敏感</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td class="blank" colspan="7">讀取緊…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    const SHEET_ID = '1Megmx5Y9Ja49hgxxqdLFdjFxeVqhy0rGP3NxKsYVjgM';
+    const SHEET_TAB = '入紙記錄';
+    const FILTERS = [
+      ['all', '全部'],
+      ['single', '單面'],
+      ['double', '雙面'],
+      ['no', '不可用'],
+      ['privacy', '敏感'],
+    ];
+
+    const meta = document.querySelector('#meta');
+    const rowsEl = document.querySelector('#rows');
+    const filtersEl = document.querySelector('#filters');
+    const queryEl = document.querySelector('#q');
+    const reloadBtn = document.querySelector('#reload');
+
+    let records = [];
+    let filter = 'all';
+    let loading = false;
+    let ready = false;
+
+    function hkToday() {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Hong_Kong',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+    }
+
+    function hkClock() {
+      const text = new Intl.DateTimeFormat('zh-HK', {
+        timeZone: 'Asia/Hong_Kong',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date());
+      return text === '24:00' ? '00:00' : text;
+    }
+
+    function cellText(cell) {
+      if (!cell) return '';
+      const value = cell.f != null ? cell.f : cell.v;
+      if (value == null || typeof value === 'object') return '';
+      return String(value).trim();
+    }
+
+    function loadSheet() {
+      return new Promise((resolve, reject) => {
+        const cb = `cb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        let script;
+        let settled = false;
+        const timer = setTimeout(() => finish(new Error('逾時，請再試')), 12000);
+        function finish(err, table) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          delete window[cb];
+          if (script) script.remove();
+          if (err) reject(err);
+          else resolve(table);
+        }
+        window[cb] = (payload) => {
+          if (payload && payload.table) finish(null, payload.table);
+          else finish(new Error(payload?.errors?.[0]?.detailed_message || payload?.errors?.[0]?.message || '讀取失敗'));
+        };
+        script = document.createElement('script');
+        script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=1&sheet=${encodeURIComponent(SHEET_TAB)}&t=${Date.now()}`;
+        script.onerror = () => finish(new Error('連唔到試算表'));
+        document.head.appendChild(script);
+      });
+    }
+
+    function toRecords(table) {
+      const labels = (table.cols || []).map((col, index) => col.label || col.id || `欄${index + 1}`);
+      return (table.rows || []).map((row) => {
+        const item = {};
+        labels.forEach((label, index) => {
+          item[label] = cellText(row.c && row.c[index]);
+        });
+        return item;
+      }).filter((item) => Object.values(item).some(Boolean));
+    }
+
+    function verdictKind(verdict) {
+      if (verdict === '雙面可用') return 'double';
+      if (verdict === '單面可用') return 'single';
+      if (verdict === '不可用') return 'no';
+      return '';
+    }
+
+    function passes(item) {
+      const verdict = item['判定'];
+      if (filter === 'single' && verdict !== '單面可用') return false;
+      if (filter === 'double' && verdict !== '雙面可用') return false;
+      if (filter === 'no' && verdict !== '不可用') return false;
+      if (filter === 'privacy' && item['敏感資料'] !== '有') return false;
+      const q = queryEl.value.trim().toLowerCase();
+      if (!q) return true;
+      const hay = [item['記錄編號'], item['入紙時間'], item['判定'], item['可用面'], item['備註'], item['命中項目']]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    }
+
+    function sideLabel(status, avail) {
+      if (!status) return '—';
+      if (status === '可用') return avail || '0';
+      return status;
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function renderFilters() {
+      const counts = { all: records.length, single: 0, double: 0, no: 0, privacy: 0 };
+      for (const item of records) {
+        const kind = verdictKind(item['判定']);
+        if (kind) counts[kind] += 1;
+        if (item['敏感資料'] === '有') counts.privacy += 1;
+      }
+      filtersEl.replaceChildren();
+      for (const [id, label] of FILTERS) {
+        const button = el('button', '', `${label} ${counts[id]}`);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(id === filter));
+        button.addEventListener('click', () => {
+          filter = id;
+          render();
+        });
+        filtersEl.appendChild(button);
+      }
+    }
+
+    function render() {
+      renderFilters();
+      if (!ready) return;
+      const shown = records.filter(passes);
+      rowsEl.replaceChildren();
+      if (!shown.length) {
+        const cell = el('td', 'blank', records.length ? '沒有符合的記錄' : '未有入紙記錄');
+        cell.colSpan = 7;
+        const tr = document.createElement('tr');
+        tr.appendChild(cell);
+        rowsEl.appendChild(tr);
+        return;
+      }
+      for (const item of shown) {
+        const kind = verdictKind(item['判定']);
+        const tr = el('tr', `data${kind ? ` v-${kind}` : ''}`);
+        const time = el('td');
+        time.append(el('span', 'time', item['入紙時間'] || '—'));
+        if (item['記錄編號']) time.append(el('span', 'sub', item['記錄編號']));
+        const verdict = el('td');
+        const pill = el('span', `pill${kind ? ` ${kind}` : ''}`, item['判定'] || '—');
+        verdict.append(pill);
+        if (item['microbit指令']) verdict.append(el('span', 'sub', `指令 ${item['microbit指令']}`));
+        const reuse = el('td', 'num', item['實際可再用格'] || '0');
+        const privacy = el('td', item['敏感資料'] === '有' ? 'privacy-yes' : '', item['敏感資料'] || '無');
+        tr.append(time, verdict, el('td', 'hide-sm', item['可用面'] || '—'), el('td', 'hide-sm num', sideLabel(item['上頁狀態'], item['上頁可用格'])), el('td', 'hide-sm num', sideLabel(item['下頁狀態'], item['下頁可用格'])), reuse, privacy);
+
+        const detail = el('tr', 'detail');
+        detail.hidden = true;
+        const box = el('td');
+        box.colSpan = 7;
+        const note = [item['備註'], item['命中項目'] ? `命中：${item['命中項目']}` : ''].filter(Boolean).join('\n');
+        box.append(el('p', 'note', note || '沒有備註'));
+        const ocr = [item['上頁辨識文字'] ? `上頁\n${item['上頁辨識文字']}` : '', item['下頁辨識文字'] ? `下頁\n${item['下頁辨識文字']}` : ''].filter(Boolean).join('\n\n');
+        if (ocr) {
+          const pre = el('pre', 'ocr', ocr);
+          pre.hidden = true;
+          const toggle = el('button', 'text-toggle', '顯示辨識文字');
+          toggle.type = 'button';
+          toggle.addEventListener('click', (event) => {
+            event.stopPropagation();
+            pre.hidden = !pre.hidden;
+            toggle.textContent = pre.hidden ? '顯示辨識文字' : '收起辨識文字';
+          });
+          box.append(toggle, pre);
+        }
+        detail.append(box);
+        tr.addEventListener('click', () => {
+          detail.hidden = !detail.hidden;
+        });
+        rowsEl.append(tr, detail);
+      }
+    }
+
+    async function refresh() {
+      if (loading) return;
+      loading = true;
+      reloadBtn.disabled = true;
+      meta.textContent = '讀取緊試算表…';
+      try {
+        const table = await loadSheet();
+        records = toRecords(table).sort((a, b) => (b['入紙時間'] || '').localeCompare(a['入紙時間'] || ''));
+        const today = records.filter((item) => (item['入紙時間'] || '').startsWith(hkToday())).length;
+        meta.textContent = `今日 ${today} 張 · 共 ${records.length} 張 · ${hkClock()} 更新`;
+        ready = true;
+        render();
+      } catch (error) {
+        ready = false;
+        records = [];
+        meta.textContent = '讀唔到試算表';
+        rowsEl.replaceChildren();
+        const cell = el('td', 'error', error.message || '讀取失敗');
+        cell.colSpan = 7;
+        const tr = document.createElement('tr');
+        tr.appendChild(cell);
+        rowsEl.appendChild(tr);
+        renderFilters();
+      } finally {
+        loading = false;
+        reloadBtn.disabled = false;
+      }
+    }
+
+    queryEl.addEventListener('input', () => {
+      if (ready && !loading) render();
+    });
+    reloadBtn.addEventListener('click', refresh);
+    renderFilters();
+    refresh();
+  </script>
+</body>
+</html>
